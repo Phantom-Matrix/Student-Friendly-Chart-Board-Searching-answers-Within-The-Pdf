@@ -1,0 +1,61 @@
+:root{
+  --bg1:#0f2027; --bg2:#203a43; --bg3:#2c5364;
+  --panel:#1b1b2f; --accent:#00C9A7; --accent2:#00cec9; --text:#ffffff; --muted:#cdd6f4;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; display:flex; min-height:100vh; color:var(--text);
+  font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+  background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+}
+.sidebar{
+  width:280px; background:var(--panel); padding:22px 18px; overflow:auto;
+  box-shadow: 6px 0 16px rgba(0,0,0,.35);
+}
+.sidebar h2{ margin:0 0 14px; color:var(--accent2); font-size:20px; }
+.file-item{
+  display:flex; gap:10px; align-items:center; padding:8px 10px; border-radius:10px;
+  background:rgba(255,255,255,.06); margin-bottom:8px;
+}
+.upload-box{
+  margin-top:16px; padding:12px; border-radius:12px; background:rgba(255,255,255,.08);
+}
+.muted{ color:var(--muted); font-size:13px; }
+
+.main{
+  flex:1; padding:38px; display:flex; flex-direction:column; gap:18px;
+}
+h1{ margin:0; color:#FFD369; font-weight:700; letter-spacing:.2px; }
+.qa{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+input[type="text"]{
+  flex:1; min-width:260px; padding:12px 14px; border-radius:12px; border:none; outline:none;
+  background: rgba(255,255,255,.12); color:var(--text); font-size:16px;
+}
+input[type="file"]{
+  width:100%; margin:10px 0; color:var(--text);
+}
+button{
+  background:var(--accent); color:var(--text); border:none; font-weight:700;
+  padding:12px 16px; border-radius:12px; cursor:pointer; transition:.2s transform,.2s opacity;
+  box-shadow: 0 6px 14px rgba(0,201,167,.25);
+}
+button:hover{ transform: translateY(-1px); opacity:.95; }
+
+.status{ min-height:20px; color:#ffeaa7; }
+.answer-box{
+  background: rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.08);
+  border-radius:14px; padding:18px; margin:10px 0; backdrop-filter: blur(2px);
+}
+.answer-box h3{ margin:0 0 8px; color:#a6e3a1; }
+
+.overlay{
+  position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+  background:rgba(0,0,0,.35); gap:14px; z-index:9999;
+}
+.hidden{ display:none; }
+.spinner{
+  width:28px; height:28px; border:3px solid rgba(255,255,255,.25);
+  border-top-color:#fff; border-radius:50%; animation:spin .9s linear infinite;
+}
+.loading-text{ font-weight:600; letter-spacing:.3px; }
+@keyframes spin{ to{ transform: rotate(360deg); } }

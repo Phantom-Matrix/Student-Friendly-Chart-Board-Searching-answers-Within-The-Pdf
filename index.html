@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chiru’s AI PDF Q&A</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="sidebar">
+    <h2>📂 Uploaded PDFs</h2>
+    <div id="fileList">
+      {% for file in files %}
+        <label class="file-item">
+          <input type="checkbox" class="pdf-check" value="{{ file }}" />
+          <span>{{ file }}</span>
+        </label>
+      {% endfor %}
+    </div>
+
+    <div class="upload-box">
+      <p><strong>Upload new PDFs</strong></p>
+      <input type="file" id="pdfInput" multiple accept="application/pdf" />
+      <button id="uploadBtn">Upload</button>
+      <div id="uploadMsg" class="muted"></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <h1> PLZ ASK UR QNS</h1>
+    <p class="muted">Select 1 or more PDFs from the left, ask a question, and get at least 5 relevant lines fast.</p>
+
+    <div class="qa">
+      <input type="text" id="question" placeholder="Ask your question…" />
+      <button id="askBtn">Get Answer</button>
+    </div>
+
+    <div id="status" class="status"></div>
+    <div id="answers"></div>
+  </div>
+
+  <div id="overlay" class="overlay hidden">
+    <div class="spinner"></div>
+    <div class="loading-text">Processing…</div>
+  </div>
+
+  <script>
+    const uploadBtn = document.getElementById('uploadBtn');
+    const pdfInput = document.getElementById('pdfInput');
+    const uploadMsg = document.getElementById('uploadMsg');
+    const fileList = document.getElementById('fileList');
+    const askBtn = document.getElementById('askBtn');
+    const question = document.getElementById('question');
+    const answers = document.getElementById('answers');
+    const statusEl = document.getElementById('status');
+    const overlay = document.getElementById('overlay');
+
+    function setLoading(isLoading) {
+      overlay.classList.toggle('hidden', !isLoading);
+    }
+
+    uploadBtn.onclick = async () => {
+      const files = pdfInput.files;
+      if (!files || files.length === 0) {
+        uploadMsg.textContent = "Select one or more PDFs to upload.";
+        return;
+      }
+      const formData = new FormData();
+      for (const f of files) formData.append('pdfs', f);
+      setLoading(true);
+      try {
+        const res = await fetch('/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.msg || 'Upload failed');
+        uploadMsg.textContent = `Uploaded: ${data.saved.join(', ')}${data.skipped.length ? " | Skipped: " + data.skipped.join(', ') : ""}`;
+        // refresh sidebar list
+        fileList.innerHTML = '';
+        for (const f of data.files) {
+          const wrap = document.createElement('label');
+          wrap.className = 'file-item';
+          wrap.innerHTML = `<input type="checkbox" class="pdf-check" value="${f}" /> <span>${f}</span>`;
+          fileList.appendChild(wrap);
+        }
+      } catch (e) {
+        uploadMsg.textContent = 'Upload error: ' + e.message;
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    askBtn.onclick = async () => {
+      const q = question.value.trim();
+      const selected = Array.from(document.querySelectorAll('.pdf-check:checked')).map(c => c.value);
+      if (!q) { statusEl.textContent = 'Please type a question.'; return; }
+      if (selected.length === 0) { statusEl.textContent = 'Please select at least one PDF.'; return; }
+      statusEl.textContent = '';
+      answers.innerHTML = '';
+      setLoading(true);
+      try {
+        const res = await fetch('/ask', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ question: q, selected_pdfs: selected })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.msg || 'Request failed');
+
+        const timeTaken = data.time_taken ?? 0;
+        const list = data.answers || [];
+        if (list.length === 0) {
+          answers.innerHTML = `<div class="answer-box"><p>No relevant answer found in the selected PDFs.</p></div>`;
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        const meta = document.createElement('p');
+        meta.className = 'muted';
+        meta.textContent = `Answered in ${timeTaken}s`;
+        frag.appendChild(meta);
+
+        for (const item of list) {
+          const box = document.createElement('div');
+          box.className = 'answer-box';
+          box.innerHTML = `<h3>📄 ${item.pdf}</h3><p>${item.answer}</p>`;
+          frag.appendChild(box);
+        }
+        answers.appendChild(frag);
+      } catch (e) {
+        statusEl.textContent = 'Error: ' + e.message;
+      } finally {
+        setLoading(false);
+      }
+    };
+  </script>
+</body>
+</html>
